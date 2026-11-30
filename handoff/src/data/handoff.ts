@@ -50,6 +50,36 @@ export const project = {
 export const BRIEF = "brief"
 export const CHAT_LOG = "chat-log"
 
+// ── Sidebar: Pre-onsite ───────────────────────────────────────────────────────
+
+/** Paste the Paper link into the first, the Figma link into the second. */
+export const preOnsite: Resource[] = [
+  {
+    id: "design-exploration",
+    title: "Design exploration & ideas",
+    url: "https://app.paper.design/file/01M8K730YC95VZEGPSDR32GC48/p-1-0",
+  },
+  {
+    id: "product-discovery",
+    title: "Product discovery",
+    url: "https://www.figma.com/board/fR4r1M1AzABGOEjGYV82wa/Design-Within?node-id=49-179&t=M43UxJwgBSwe2T4a-1",
+  },
+]
+
+/** Outside links under "Resources" in the Pre-onsite panel. They open in a new tab. */
+export const preOnsiteResources = [
+  {
+    label: "Doc",
+    url: "https://docs.google.com/document/d/1DY394svbKGwSrfowbyUXLuvGIbw91hjOfqQ_fG3nSyw/edit?tab=t.n5rxwya7ejq8",
+    kind: "doc",
+  },
+  {
+    label: "Recordings",
+    url: "https://drive.google.com/drive/folders/1Jd47odMsKdQ2GNcMPpBe8I0a_SULE-Cf",
+    kind: "folder",
+  },
+] as const
+
 // ── Sidebar: Figma ────────────────────────────────────────────────────────────
 
 export const figma: Resource = { id: "figma", title: "Figma", url: FIGJAM_URL }

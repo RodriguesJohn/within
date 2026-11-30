@@ -11,11 +11,17 @@ import {
   ChevronRightIcon,
   CopyIcon,
   FileTextIcon,
+  FolderIcon,
   FrameIcon,
   LayoutDashboardIcon,
   MenuIcon,
+  LightbulbIcon,
   MessagesSquareIcon,
+  PencilRulerIcon,
   RotateCwIcon,
+  SearchIcon,
+  UsersIcon,
+  VideoIcon,
   WorkflowIcon,
   XIcon,
   type LucideIcon,
@@ -42,6 +48,8 @@ import {
   workflowSteps,
   type Link,
   type LinkKind,
+  preOnsite,
+  preOnsiteResources,
   type Prototype,
   type Resource,
 } from "@/data/handoff"
@@ -50,6 +58,113 @@ import { cn } from "@/lib/utils"
 const OVERVIEW = "overview"
 const WORKFLOW = "workflow"
 const SURFACE = "surface"
+const PRE_ONSITE = "pre-onsite"
+const ONSITE = "onsite"
+
+// ── Interview stages: sidebar menu + second-panel submenu ─────────────────────
+
+type SubItem = {
+  label: string
+  href: string
+  icon: LucideIcon
+  match: (r: string) => boolean
+  /** Nested links under this item, e.g. the prototypes. */
+  children?: Resource[]
+}
+
+type ExternalItem = { label: string; url: string; icon: LucideIcon }
+
+type Stage = {
+  id: string
+  label: string
+  icon: LucideIcon
+  items: SubItem[]
+  /** Outside links, shown under a divider in the second panel. */
+  resources?: ExternalItem[]
+}
+
+const DESIGN_CHALLENGE_1 = "design-challenge-1"
+
+const stages: Stage[] = [
+  {
+    id: PRE_ONSITE,
+    label: "Pre-onsite",
+    icon: VideoIcon,
+    resources: preOnsiteResources.map((r) => ({
+      label: r.label,
+      url: r.url,
+      icon: r.kind === "folder" ? FolderIcon : FileTextIcon,
+    })),
+    items: [
+      {
+        label: preOnsite[0].title,
+        href: `#${preOnsite[0].id}`,
+        icon: LightbulbIcon,
+        match: (r) => r === preOnsite[0].id || r === PRE_ONSITE,
+      },
+      {
+        label: preOnsite[1].title,
+        href: `#${preOnsite[1].id}`,
+        icon: SearchIcon,
+        match: (r) => r === preOnsite[1].id,
+      },
+    ],
+  },
+  {
+    id: DESIGN_CHALLENGE_1,
+    label: "Design challenge 1",
+    icon: PencilRulerIcon,
+    items: [
+      {
+        label: "Overview",
+        href: `#${OVERVIEW}`,
+        icon: LayoutDashboardIcon,
+        match: (r) => r === OVERVIEW || r === BRIEF,
+      },
+      {
+        label: "Workflow",
+        href: `#${WORKFLOW}`,
+        icon: WorkflowIcon,
+        match: (r) => r === WORKFLOW,
+      },
+      {
+        label: "Chat log",
+        href: `#${CHAT_LOG}`,
+        icon: MessagesSquareIcon,
+        match: (r) => r === CHAT_LOG,
+      },
+      {
+        label: "Figma",
+        href: `#${figma.id}`,
+        icon: FrameIcon,
+        match: (r) => r === figma.id,
+      },
+      {
+        label: "App prototype",
+        href: `#${prototypes[0].id}`,
+        icon: AppWindowIcon,
+        match: (r) => prototypes.some((p) => p.id === r),
+        children: prototypes,
+      },
+    ],
+  },
+  {
+    id: ONSITE,
+    label: "Onsite",
+    icon: UsersIcon,
+    items: [],
+  },
+]
+
+const stageHref = (s: Stage) => s.items[0]?.href ?? `#${s.id}`
+
+/** The stage that owns a route. Unknown routes fall back to Design challenge 1. */
+function stageOf(route: string): Stage {
+  return (
+    stages.find((s) => s.id === route || s.items.some((i) => i.match(route))) ??
+    stages.find((s) => s.id === DESIGN_CHALLENGE_1)!
+  )
+}
 
 const enter = (i: number) => ({ "--enter-i": i }) as CSSProperties
 
@@ -295,13 +410,11 @@ function Sidebar({
   compact: boolean
   onClose: () => void
 }) {
-  const inApp = prototypes.some((p) => p.id === route)
-
   return (
     <aside
       className={cn(
         "fixed inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:sticky md:top-0 md:h-svh md:translate-x-0",
-        compact && "md:w-48",
+        compact && "md:w-52",
         open ? "translate-x-0" : "-translate-x-full"
       )}
     >
@@ -316,7 +429,7 @@ function Sidebar({
           <div className="flex min-w-0 flex-col gap-1">
             <p className="type-section leading-none">Within</p>
             <p className="type-meta leading-none text-muted-foreground">
-              Design live session
+              Interview hub
             </p>
           </div>
         </div>
@@ -337,58 +450,16 @@ function Sidebar({
           compact ? "px-2" : "px-3"
         )}
       >
-        <NavItem
-          href={`#${OVERVIEW}`}
-          active={route === OVERVIEW}
-          icon={LayoutDashboardIcon}
-          label="Overview"
-          onNavigate={onClose}
-        />
-        <NavItem
-          href={`#${WORKFLOW}`}
-          active={route === WORKFLOW}
-          icon={WorkflowIcon}
-          label="Workflow"
-          onNavigate={onClose}
-        />
-        <NavItem
-          href={`#${CHAT_LOG}`}
-          active={route === CHAT_LOG}
-          icon={MessagesSquareIcon}
-          label="Chat log"
-          onNavigate={onClose}
-        />
-        <NavItem
-          href={`#${figma.id}`}
-          active={route === figma.id}
-          icon={FrameIcon}
-          label="Figma"
-          onNavigate={onClose}
-        />
-        <NavItem
-          href={`#${prototypes[0].id}`}
-          active={false}
-          icon={AppWindowIcon}
-          label="App"
-          onNavigate={onClose}
-        />
-        <div
-          className={cn(
-            "ml-[1.0625rem] flex flex-col gap-0.5 border-l pl-2",
-            inApp ? "border-sidebar-foreground/20" : "border-sidebar-border"
-          )}
-        >
-          {prototypes.map((p) => (
-            <NavItem
-              key={p.id}
-              nested
-              href={`#${p.id}`}
-              active={route === p.id}
-              label={p.title}
-              onNavigate={onClose}
-            />
-          ))}
-        </div>
+        {stages.map((stage) => (
+          <NavItem
+            key={stage.id}
+            href={stageHref(stage)}
+            active={stageOf(route).id === stage.id}
+            icon={stage.icon}
+            label={stage.label}
+            onNavigate={onClose}
+          />
+        ))}
       </nav>
     </aside>
   )
@@ -1082,7 +1153,9 @@ function EmbedView({ resource }: { resource: Resource }) {
         <div className="flex min-w-0 flex-col">
           <h1 className="type-section">{resource.title}</h1>
           <p className="truncate type-meta text-muted-foreground">
-            {isFigma ? "" : "Live design session · "}
+            {isFigma || resource.url.includes("paper.design")
+              ? ""
+              : "Live design session · "}
             {hostOf(resource.url)}
           </p>
         </div>
@@ -1117,9 +1190,191 @@ function EmbedView({ resource }: { resource: Resource }) {
   )
 }
 
+// ── Stage submenu: second side panel (desktop), pill tabs (mobile) ────────────
+
+function PillLink({
+  href,
+  active,
+  icon: Icon,
+  label,
+}: {
+  href: string
+  active: boolean
+  icon?: LucideIcon
+  label: string
+}) {
+  return (
+    <a
+      href={href}
+      role="tab"
+      aria-selected={active}
+      className={cn(
+        "flex h-8 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        active
+          ? "bg-card text-foreground shadow-[0_1px_3px_rgb(16_24_40/0.1)]"
+          : "text-muted-foreground hover:text-foreground"
+      )}
+    >
+      {Icon && <Icon className="size-4 shrink-0 opacity-70" />}
+      {label}
+    </a>
+  )
+}
+
+function StageTabs({ stage, route }: { stage: Stage; route: string }) {
+  const open = stage.items.find((i) => i.children && i.match(route))
+
+  return (
+    <div className="flex flex-col gap-2">
+      <nav
+        aria-label={stage.label}
+        role="tablist"
+        className="flex w-fit max-w-full overflow-x-auto rounded-full bg-black/[0.05] p-1"
+      >
+        {stage.items.map((t) => (
+          <PillLink
+            key={t.label}
+            href={t.href}
+            active={t.match(route)}
+            icon={t.icon}
+            label={t.label}
+          />
+        ))}
+      </nav>
+      {open?.children && (
+        <nav
+          aria-label={open.label}
+          role="tablist"
+          className="flex w-fit max-w-full overflow-x-auto rounded-full bg-black/[0.05] p-1"
+        >
+          {open.children.map((c) => (
+            <PillLink
+              key={c.id}
+              href={`#${c.id}`}
+              active={route === c.id}
+              label={c.title}
+            />
+          ))}
+        </nav>
+      )}
+    </div>
+  )
+}
+
+function StagePanel({
+  stage,
+  route,
+  compact,
+}: {
+  stage: Stage
+  route: string
+  compact: boolean
+}) {
+  return (
+    <aside
+      className={cn(
+        "hidden shrink-0 flex-col border-l border-sidebar-border bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:flex md:h-svh",
+        compact ? "w-52 px-2" : "w-60 px-3"
+      )}
+    >
+      <p className="px-2.5 pt-7 pb-4 type-meta text-muted-foreground">
+        {stage.label}
+      </p>
+      <nav
+        aria-label={stage.label}
+        className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pb-4"
+      >
+        {stage.items.map((t) => (
+          <div key={t.label} className="flex flex-col gap-0.5">
+            <NavItem
+              href={t.href}
+              active={t.match(route) && !t.children}
+              icon={t.icon}
+              label={t.label}
+              onNavigate={() => {}}
+            />
+            {t.children && (
+              <div
+                className={cn(
+                  "ml-[1.0625rem] flex flex-col gap-0.5 border-l pl-2",
+                  t.match(route)
+                    ? "border-sidebar-foreground/20"
+                    : "border-sidebar-border"
+                )}
+              >
+                {t.children.map((c) => (
+                  <NavItem
+                    key={c.id}
+                    nested
+                    href={`#${c.id}`}
+                    active={route === c.id}
+                    label={c.title}
+                    onNavigate={() => {}}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+        {stage.resources && stage.resources.length > 0 && (
+          <>
+            <Separator className="my-3" />
+            <p className="px-2.5 pb-2 type-meta text-muted-foreground">
+              Resources
+            </p>
+            {stage.resources.map((r) => (
+              <a
+                key={r.url}
+                href={r.url}
+                target="_blank"
+                rel="noreferrer"
+                className="group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-sidebar-foreground/70 transition-colors duration-200 outline-none hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <r.icon className="size-4 shrink-0 opacity-70" />
+                <span className="min-w-0 flex-1 truncate">{r.label}</span>
+                <ArrowUpRightIcon className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-60" />
+              </a>
+            ))}
+          </>
+        )}
+      </nav>
+    </aside>
+  )
+}
+
+// ── Other interview stages ────────────────────────────────────────────────────
+
+function StagePage({
+  title,
+  note = "Coming soon",
+}: {
+  title: string
+  note?: string
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="enter type-page-title" style={enter(0)}>
+        {title}
+      </h1>
+      <div
+        className={cn(SURFACE, "enter p-5 type-label text-muted-foreground")}
+        style={enter(1)}
+      >
+        {note}
+      </div>
+    </div>
+  )
+}
+
 // ── Shell ─────────────────────────────────────────────────────────────────────
 
 function Page({ route }: { route: string }) {
+  const pending = preOnsite.find((r) => r.id === route && !r.url)
+  if (pending)
+    return <StagePage title={pending.title} note="Link coming soon" />
+  if (route === PRE_ONSITE)
+    return <StagePage title={preOnsite[0].title} note="Link coming soon" />
+  if (route === ONSITE) return <StagePage title="Onsite" />
   if (route === WORKFLOW) return <Workflow />
   if (route === BRIEF) return <Brief />
   if (route === CHAT_LOG) return <ChatLog />
@@ -1133,7 +1388,14 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const embed =
     prototypes.find((p) => p.id === route && p.url) ??
+    preOnsite.find(
+      (r) =>
+        (r.id === route || (route === PRE_ONSITE && r === preOnsite[0])) &&
+        r.url
+    ) ??
     (route === figma.id ? figma : undefined)
+  const stage = stageOf(route)
+  const hasSubmenu = stage.items.length > 0
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -1147,6 +1409,9 @@ export function App() {
         compact={Boolean(embed)}
         onClose={() => setMenuOpen(false)}
       />
+      {hasSubmenu && (
+        <StagePanel stage={stage} route={route} compact={Boolean(embed)} />
+      )}
       {menuOpen && (
         <button
           type="button"
@@ -1175,13 +1440,19 @@ export function App() {
           <p className="type-section">
             Within{" "}
             <span className="type-meta text-muted-foreground">
-              · Design live session
+              · Interview hub
             </span>
           </p>
         </div>
 
         {embed ? (
-          <main key={route} className="flex min-h-0 flex-1 flex-col p-3 md:p-4">
+          <main
+            key={route}
+            className="flex min-h-0 flex-1 flex-col gap-4 p-3 md:p-4"
+          >
+            <div className="md:hidden">
+              <StageTabs stage={stage} route={route} />
+            </div>
             <EmbedView resource={embed} />
           </main>
         ) : (
@@ -1189,6 +1460,11 @@ export function App() {
             key={route}
             className="mx-auto w-full max-w-3xl px-4 py-8 md:px-8 md:py-12"
           >
+            {hasSubmenu && (
+              <div className="mb-10 md:hidden">
+                <StageTabs stage={stage} route={route} />
+              </div>
+            )}
             <Page route={route} />
           </main>
         )}
