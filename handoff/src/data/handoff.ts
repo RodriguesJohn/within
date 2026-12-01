@@ -26,6 +26,8 @@ export type Resource = {
   id: string
   title: string
   url: string
+  /** "desktop" shows the page on a mock Mac desktop (for the transparent desktop widget). */
+  frame?: "desktop" | "video"
 }
 
 export type LinkKind =
@@ -79,6 +81,32 @@ export const preOnsiteResources = [
     kind: "folder",
   },
 ] as const
+
+// ── Sidebar: Onsite ───────────────────────────────────────────────────────────
+
+/** Onsite pages. Paste a URL to embed it; an empty url shows "Link coming soon".
+ *  Add a page by adding an entry here. */
+export const onsite: Resource[] = [
+  { id: "onsite-home", title: "Home", url: "" },
+  { id: "onsite-brief", title: "Discovery", url: "" },
+  { id: "onsite-ideas", title: "Ideas", url: "" },
+  // The Within Onsite employee app (employee-app/, `npm run dev` on port 5190).
+  // Local only for now: swap in the deployed URL once it's on Vercel.
+  { id: "onsite-web-app", title: "Web app", url: "http://localhost:5190/" },
+  { id: "onsite-desktop", title: "Companion prototype", url: "http://localhost:5190/#companion" },
+  // The Electron desktop widget (companion-desktop/ loads this same #desktop route).
+  { id: "onsite-desktop-app", title: "Desktop app", url: "http://localhost:5190/#desktop", frame: "desktop" },
+  // Put the video at public/within-demo.mp4 (copied from Downloads/Within Demo.mp4).
+  { id: "onsite-tools", title: "Tools & process", url: "" },
+  { id: "onsite-demo", title: "Demo video", url: "/within-demo.mp4", frame: "video" },
+]
+
+/** Outside links under "Resources" in the Onsite panel. They open in a new tab. */
+export const ONSITE_GITHUB_URL = "https://github.com/RodriguesJohn/within-onsite"
+
+export const onsiteResources: { label: string; url: string; kind: "doc" | "folder" | "github" }[] = [
+  { label: "GitHub repo", url: ONSITE_GITHUB_URL, kind: "github" },
+]
 
 // ── Sidebar: Figma ────────────────────────────────────────────────────────────
 

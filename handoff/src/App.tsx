@@ -3,6 +3,8 @@ import ReactMarkdown, { type Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import {
   AppWindowIcon,
+  ClapperboardIcon,
+  MonitorIcon,
   ArrowRightIcon,
   ArrowUpRightIcon,
   BellIcon,
@@ -13,6 +15,7 @@ import {
   FileTextIcon,
   FolderIcon,
   FrameIcon,
+  HouseIcon,
   LayoutDashboardIcon,
   MenuIcon,
   LightbulbIcon,
@@ -23,6 +26,7 @@ import {
   UsersIcon,
   VideoIcon,
   WorkflowIcon,
+  WrenchIcon,
   XIcon,
   type LucideIcon,
 } from "lucide-react"
@@ -31,6 +35,10 @@ import { siFigma, siGithub, type SimpleIcon } from "simple-icons"
 import brief from "../../PROJECT_KNOWLEDGE_BASE.md?raw"
 import sessionLog from "@/data/sessions.json"
 import { Button } from "@/components/ui/button"
+import { Discovery } from "@/Discovery"
+import { ToolsProcess } from "@/ToolsProcess"
+import { Ideas } from "@/Ideas"
+import { OnsiteHome } from "@/OnsiteHome"
 import { Separator } from "@/components/ui/separator"
 import {
   agentCriteria,
@@ -49,6 +57,8 @@ import {
   type Link,
   type LinkKind,
   preOnsite,
+  onsite,
+  onsiteResources,
   preOnsiteResources,
   type Prototype,
   type Resource,
@@ -72,7 +82,11 @@ type SubItem = {
   children?: Resource[]
 }
 
-type ExternalItem = { label: string; url: string; icon: LucideIcon }
+type ExternalItem = {
+  label: string
+  url: string
+  icon: LucideIcon | ((p: { className?: string }) => ReactNode)
+}
 
 type Stage = {
   id: string
@@ -85,7 +99,45 @@ type Stage = {
 
 const DESIGN_CHALLENGE_1 = "design-challenge-1"
 
+/** Icons for the onsite pages, in the order of `onsite` in data/handoff.ts. */
+const ONSITE_ICONS: LucideIcon[] = [
+  HouseIcon,
+  SearchIcon,
+  LightbulbIcon,
+  AppWindowIcon,
+  BotIcon,
+  MonitorIcon,
+  WrenchIcon,
+  ClapperboardIcon,
+]
+
+/** GitHub mark sized like a lucide icon, for the sidebar resources. */
+function GithubMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d={siGithub.path} />
+    </svg>
+  )
+}
+
 const stages: Stage[] = [
+  {
+    id: ONSITE,
+    label: "Onsite",
+    icon: UsersIcon,
+    resources: onsiteResources.map((r) => ({
+      label: r.label,
+      url: r.url,
+      icon:
+        r.kind === "github" ? GithubMark : r.kind === "folder" ? FolderIcon : FileTextIcon,
+    })),
+    items: onsite.map((r, i) => ({
+      label: r.title,
+      href: `#${r.id}`,
+      icon: ONSITE_ICONS[i] ?? FileTextIcon,
+      match: (route: string) => route === r.id || (i === 0 && route === ONSITE),
+    })),
+  },
   {
     id: PRE_ONSITE,
     label: "Pre-onsite",
@@ -147,12 +199,6 @@ const stages: Stage[] = [
         children: prototypes,
       },
     ],
-  },
-  {
-    id: ONSITE,
-    label: "Onsite",
-    icon: UsersIcon,
-    items: [],
   },
 ]
 
@@ -1179,13 +1225,92 @@ function EmbedView({ resource }: { resource: Resource }) {
         </div>
       </header>
 
-      <iframe
-        key={reloadKey}
-        src={embedSrc(resource)}
-        title={resource.title}
-        allowFullScreen
-        className={cn(SURFACE, "min-h-0 w-full flex-1 bg-white")}
-      />
+      {resource.frame === "video" ? (
+        <video
+          key={reloadKey}
+          src={resource.url}
+          controls
+          playsInline
+          className={cn(SURFACE, "min-h-0 w-full flex-1 bg-black object-contain")}
+        />
+      ) : resource.frame === "desktop" ? (
+        <DesktopFrame>
+          {/* Same geometry as the desktop app: a 460px strip docked to the right, below the menu bar. */}
+          <iframe
+            key={reloadKey}
+            src={embedSrc(resource)}
+            title={resource.title}
+            allow="microphone; autoplay; clipboard-write"
+            className="absolute top-7 right-0 h-[calc(100%-1.75rem)] w-[460px] max-w-full bg-transparent"
+            style={{ colorScheme: "normal" }}
+          />
+        </DesktopFrame>
+      ) : (
+        <iframe
+          key={reloadKey}
+          src={embedSrc(resource)}
+          title={resource.title}
+          allowFullScreen
+          allow="microphone; autoplay; clipboard-write"
+          className={cn(SURFACE, "min-h-0 w-full flex-1 bg-white")}
+        />
+      )}
+    </div>
+  )
+}
+
+/** A mock Mac desktop: Within wallpaper, menu bar and the ticket the companion talks about.
+ *  The transparent desktop widget sits on top, as it does over real apps. */
+function DesktopFrame({ children }: { children: ReactNode }) {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  const clock = now.toLocaleString([], {
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  })
+
+  return (
+    <div
+      className="relative min-h-0 w-full flex-1 overflow-hidden rounded-2xl shadow-[0_1px_3px_rgb(16_24_40/0.08)]"
+      style={{
+        background:
+          "radial-gradient(120% 90% at 80% 110%, #f56740 0%, #ff8a66 35%, transparent 70%), radial-gradient(90% 80% at 10% 100%, #ffb090 0%, transparent 60%), linear-gradient(180deg, #fbf6ef 0%, #fde3d3 55%, #ffc2a6 100%)",
+      }}
+    >
+      {/* Menu bar */}
+      <div className="absolute inset-x-0 top-0 flex h-7 items-center gap-4 bg-white/45 px-4 text-[12px] text-black/80 backdrop-blur-md">
+        <span className="font-semibold">ServiceNow</span>
+        {["File", "Edit", "View", "Window", "Help"].map((m) => (
+          <span key={m} className="hidden sm:inline">{m}</span>
+        ))}
+        <span className="ml-auto tabular-nums">{clock}</span>
+      </div>
+
+      {/* The app the person is working in */}
+      <div className="absolute top-14 left-[6%] w-[min(560px,58%)] overflow-hidden rounded-xl bg-white/95 shadow-[0_20px_50px_rgb(0_0_0/0.18)]">
+        <div className="flex h-8 items-center gap-1.5 border-b border-black/5 px-3">
+          <span className="size-2.5 rounded-full bg-[#ff5f57]" />
+          <span className="size-2.5 rounded-full bg-[#febc2e]" />
+          <span className="size-2.5 rounded-full bg-[#28c840]" />
+          <span className="ml-3 text-[11px] text-black/45">ServiceNow · Requests</span>
+        </div>
+        <div className="flex flex-col gap-3 p-5">
+          <p className="text-[15px] font-medium text-black/85">REQ-48213 · Access request</p>
+          <div className="h-2 w-3/5 rounded-full bg-black/[0.06]" />
+          <div className="h-2 w-2/5 rounded-full bg-black/[0.06]" />
+          <div className="h-2 w-4/5 rounded-full bg-black/[0.06]" />
+          <div className="mt-2 grid grid-cols-2 gap-3">
+            <div className="h-16 rounded-lg bg-black/[0.04]" />
+            <div className="h-16 rounded-lg bg-black/[0.04]" />
+          </div>
+        </div>
+      </div>
+
+      {children}
     </div>
   )
 }
@@ -1374,7 +1499,14 @@ function Page({ route }: { route: string }) {
     return <StagePage title={pending.title} note="Link coming soon" />
   if (route === PRE_ONSITE)
     return <StagePage title={preOnsite[0].title} note="Link coming soon" />
-  if (route === ONSITE) return <StagePage title="Onsite" />
+  const onsitePage =
+    onsite.find((r) => r.id === route) ?? (route === ONSITE ? onsite[0] : undefined)
+  if (onsitePage?.id === "onsite-home") return <OnsiteHome />
+  if (onsitePage?.id === "onsite-brief") return <Discovery />
+  if (onsitePage?.id === "onsite-tools") return <ToolsProcess />
+  if (onsitePage?.id === "onsite-ideas") return <Ideas />
+  if (onsitePage)
+    return <StagePage title={onsitePage.title} note="Link coming soon" />
   if (route === WORKFLOW) return <Workflow />
   if (route === BRIEF) return <Brief />
   if (route === CHAT_LOG) return <ChatLog />
@@ -1392,6 +1524,9 @@ export function App() {
       (r) =>
         (r.id === route || (route === PRE_ONSITE && r === preOnsite[0])) &&
         r.url
+    ) ??
+    onsite.find(
+      (r) => (r.id === route || (route === ONSITE && r === onsite[0])) && r.url
     ) ??
     (route === figma.id ? figma : undefined)
   const stage = stageOf(route)
