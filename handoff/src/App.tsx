@@ -215,7 +215,7 @@ function stageOf(route: string): Stage {
 const enter = (i: number) => ({ "--enter-i": i }) as CSSProperties
 
 function useHashRoute() {
-  const read = () => window.location.hash.replace("#", "") || preOnsite[0].id
+  const read = () => window.location.hash.replace("#", "") || "onsite-home"
   const [route, setRoute] = useState(read)
 
   useEffect(() => {
