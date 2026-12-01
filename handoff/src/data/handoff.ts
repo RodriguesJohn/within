@@ -92,10 +92,10 @@ export const onsite: Resource[] = [
   { id: "onsite-ideas", title: "Ideas", url: "" },
   // The Within Onsite employee app (employee-app/, `npm run dev` on port 5190).
   // Local only for now: swap in the deployed URL once it's on Vercel.
-  { id: "onsite-web-app", title: "Web app", url: "http://localhost:5190/" },
-  { id: "onsite-desktop", title: "Companion prototype", url: "http://localhost:5190/#companion" },
+  { id: "onsite-web-app", title: "Web app", url: "https://within-onsite-two.vercel.app/" },
+  { id: "onsite-desktop", title: "Companion prototype", url: "https://within-onsite-two.vercel.app/#companion" },
   // The Electron desktop widget (companion-desktop/ loads this same #desktop route).
-  { id: "onsite-desktop-app", title: "Desktop app", url: "http://localhost:5190/#desktop", frame: "desktop" },
+  { id: "onsite-desktop-app", title: "Desktop app", url: "https://within-onsite-two.vercel.app/#desktop", frame: "desktop" },
   // Put the video at public/within-demo.mp4 (copied from Downloads/Within Demo.mp4).
   { id: "onsite-tools", title: "Tools & process", url: "" },
   { id: "onsite-demo", title: "Demo video", url: "/within-demo.mp4", frame: "video" },
